@@ -1,41 +1,42 @@
 from fastmcp import FastMCP
-import os
-import sqlite3
+import random
+import json
 
-DFLT_DB_PATH = os.path.join(os.path.dirname(__file__), 'expenses.db')
-
-mcp=FastMCP("Expenses Tracker")
-
-def init_db():
-    with sqlite3.connect(DFLT_DB_PATH) as c:
-        c.execute('''CREATE TABLE IF NOT EXISTS expenses
-                     (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                      amount REAL NOT NULL,
-                      category TEXT NOT NULL,
-                      subcategory TEXT DEFAULT '',
-                      date TEXT NOT NULL,
-                      note TEXT DEFAULT ''
-                      )
-                      ''')
-
-init_db()
+mcp=FastMCP("Simple calculator server")
 
 @mcp.tool
-def add_expense(amount: float, category: str, subcategory: str = '', date: str = '', note: str = '') -> str:
-    """Add a new expense entry have category, subcategory, date (YYYY-MM-DD), amount, and  note"""
-    with sqlite3.connect(DFLT_DB_PATH) as c:
-        cur = c.execute('''INSERT INTO expenses (amount, category, subcategory, date, note)
-                          VALUES (?, ?, ?, ?, ?)''',
-                         (amount, category, subcategory, date, note))
-        return {"status": 'ok', 'id': cur.lastrowid}
+def add(a:int,b:int)->int:
+    """Add two number together
+    Args:
+    a:first number
+    b:second number
+    return the sum of a and b"""
+    return a+b
 
 @mcp.tool
-def list_expenses(start_date, end_date):
-    """list all expenses between start_date and end_date (inclusive)"""
-    with sqlite3.connect(DFLT_DB_PATH) as c:
-        cursor = c.execute('SELECT id, amount, category, subcategory, date, note FROM expenses where date between ? and ? order by id asc', (start_date, end_date))
-        cols = [d[0] for d in cursor.description]
-        return [dict(zip(cols, row)) for row in cursor.fetchall()]
+def random_number(min_value:int=1,max_value:int=100)->int:
+    """gernerate a random number within a range.
+    Args:
+    min_value:Minimum value (default:1)
+    max_value:Maximum value (default:100)
+    """
+    return random.randint(min_value,max_value)
+    
+@mcp.resource("info://server")
+def server_info()->str:
+    """get information about this server
+    """
+    info={
+        "name":"simple calculator server",
+        "version":"1.0.0",
+        "description":"A basic mcp server with maths tools",
+        "tools":["add","random_number"],
+        "author":"sanskar agrawal"
+    }
+    return json.dumps(info,indent=2)
+
+
 
 if __name__ == "__main__":
+    mcp.run(transport="http",host="0.0.0.0",port=8000)
     mcp.run()
